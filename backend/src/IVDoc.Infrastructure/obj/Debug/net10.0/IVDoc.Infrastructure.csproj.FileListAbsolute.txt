@@ -50,3 +50,4 @@ C:\iv-docs-feature-backend\backend\src\IVDoc.Infrastructure\obj\Debug\net10.0\IV
 C:\iv-docs-feature-backend\backend\src\IVDoc.Infrastructure\obj\Debug\net10.0\refint\IVDoc.Infrastructure.dll
 C:\iv-docs-feature-backend\backend\src\IVDoc.Infrastructure\obj\Debug\net10.0\IVDoc.Infrastructure.pdb
 C:\iv-docs-feature-backend\backend\src\IVDoc.Infrastructure\obj\Debug\net10.0\ref\IVDoc.Infrastructure.dll
+C:\iv-docs-feature-backend\backend\src\IVDoc.Infrastructure\obj\Debug\net10.0\IVDoc.Infrastructure.sourcelink.json

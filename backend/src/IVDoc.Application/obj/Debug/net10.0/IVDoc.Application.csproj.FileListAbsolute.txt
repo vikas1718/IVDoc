@@ -44,3 +44,4 @@ C:\iv-docs-feature-backend\backend\src\IVDoc.Application\obj\Debug\net10.0\IVDoc
 C:\iv-docs-feature-backend\backend\src\IVDoc.Application\obj\Debug\net10.0\refint\IVDoc.Application.dll
 C:\iv-docs-feature-backend\backend\src\IVDoc.Application\obj\Debug\net10.0\IVDoc.Application.pdb
 C:\iv-docs-feature-backend\backend\src\IVDoc.Application\obj\Debug\net10.0\ref\IVDoc.Application.dll
+C:\iv-docs-feature-backend\backend\src\IVDoc.Application\obj\Debug\net10.0\IVDoc.Application.sourcelink.json

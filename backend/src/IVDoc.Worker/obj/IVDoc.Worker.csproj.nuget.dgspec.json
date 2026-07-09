@@ -1,20 +1,24 @@
 {
   "format": 1,
   "restore": {
-    "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Worker/IVDoc.Worker.csproj": {}
+    "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Worker\\IVDoc.Worker.csproj": {}
   },
   "projects": {
-    "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj": {
+    "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj",
+        "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj",
         "projectName": "IVDoc.Application",
-        "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj",
-        "packagesPath": "/Users/deepak/.nuget/packages/",
-        "outputPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/obj/",
+        "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj",
+        "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+        "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/deepak/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -27,8 +31,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
               }
             }
           }
@@ -65,7 +69,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.300/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -343,17 +347,21 @@
         }
       }
     },
-    "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj": {
+    "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj",
+        "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
         "projectName": "IVDoc.Domain",
-        "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj",
-        "packagesPath": "/Users/deepak/.nuget/packages/",
-        "outputPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/obj/",
+        "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
+        "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+        "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/deepak/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -400,7 +408,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.300/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",
@@ -678,17 +686,21 @@
         }
       }
     },
-    "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj": {
+    "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj",
+        "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
         "projectName": "IVDoc.Infrastructure",
-        "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj",
-        "packagesPath": "/Users/deepak/.nuget/packages/",
-        "outputPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/obj/",
+        "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
+        "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+        "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/deepak/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -701,11 +713,11 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj"
               },
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
               }
             }
           }
@@ -730,6 +742,10 @@
             "Microsoft.Extensions.Http.Resilience": {
               "target": "Package",
               "version": "[10.7.0, )"
+            },
+            "Npgsql": {
+              "target": "Package",
+              "version": "[9.0.3, )"
             }
           },
           "imports": [
@@ -751,7 +767,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.300/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",
@@ -1169,17 +1185,21 @@
         }
       }
     },
-    "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Worker/IVDoc.Worker.csproj": {
+    "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Worker\\IVDoc.Worker.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Worker/IVDoc.Worker.csproj",
+        "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Worker\\IVDoc.Worker.csproj",
         "projectName": "IVDoc.Worker",
-        "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Worker/IVDoc.Worker.csproj",
-        "packagesPath": "/Users/deepak/.nuget/packages/",
-        "outputPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Worker/obj/",
+        "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Worker\\IVDoc.Worker.csproj",
+        "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+        "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Worker\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/deepak/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -1192,14 +1212,14 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj"
               },
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
               },
-              "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj": {
-                "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj"
+              "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj": {
+                "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj"
               }
             }
           }
@@ -1239,7 +1259,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.300/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

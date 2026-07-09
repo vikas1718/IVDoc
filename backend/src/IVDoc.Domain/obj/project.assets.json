@@ -8,19 +8,24 @@
     "net10.0": []
   },
   "packageFolders": {
-    "C:\\Users\\Shashank\\.nuget\\packages\\": {}
+    "C:\\Users\\vikas\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
+      "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
       "projectName": "IVDoc.Domain",
-      "projectPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
-      "packagesPath": "C:\\Users\\Shashank\\.nuget\\packages\\",
-      "outputPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\obj\\",
+      "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj",
+      "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+      "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "C:\\Users\\Shashank\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
       ],
       "originalTargetFrameworks": [
         "net10.0"

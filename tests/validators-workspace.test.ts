@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  validateAmount,
   validateBIC,
+  validateCurrency,
   validateIBAN,
   validateRequired,
   runSanityChecks,
@@ -15,6 +17,101 @@ test("validates IBAN checksum and BIC structure", () => {
   assert.equal(validateIBAN("GB82 TEST 1234").status, "fail");
   assert.equal(validateBIC("BOFAUS3N").status, "pass");
   assert.equal(validateBIC("BAD").status, "fail");
+});
+
+test("accepts numeric account identifiers extracted into IBAN fields", () => {
+  const check = validateIBAN("310066072745300022600");
+  assert.equal(check.status, "pass");
+  assert.equal(check.label, "IBAN/account identifier format");
+  assert.equal(check.detail, "310066072745300022600");
+});
+
+test("normalizes currency words and skips currency-only amount values", () => {
+  const currency = validateCurrency("DOLLARS");
+  assert.equal(currency.status, "pass");
+  assert.equal(currency.detail, "USD");
+
+  const amount = validateAmount("DOLLARS");
+  assert.equal(amount.status, "skipped");
+  assert.match(amount.detail ?? "", /currency-only/i);
+});
+
+test("Tier 1 normalizes aliases, currency words, and redacted literals consistently", () => {
+  const firstFields = {
+    iban: "3100666072145300022600",
+    currency: "DOLLARS",
+    date: "2018-09-28",
+    beneficiary_name: "SHANGHAI SILK GROUP CO., LTD.",
+  };
+  const firstValidation = runValidationShield("swift_mt103", firstFields);
+  assert.equal(
+    firstValidation.some((c) => c.id === "req:sender"),
+    false,
+  );
+  assert.equal(
+    firstValidation.find((c) => c.id === "req:amount")?.status,
+    "skipped",
+  );
+  assert.equal(
+    firstValidation.find((c) => c.id === "req:currency")?.detail,
+    "USD",
+  );
+  assert.equal(
+    firstValidation.find((c) => c.id === "req:beneficiary")?.status,
+    "pass",
+  );
+  const firstSanity = runSanityChecks({
+    docType: "swift_mt103",
+    rawText: "x".repeat(1520),
+    pageCount: 1,
+    fields: firstFields,
+  });
+  assert.match(
+    firstSanity.find((c) => c.id === "sanity:field-completeness")?.detail ?? "",
+    /not present: amount/,
+  );
+  assert.doesNotMatch(
+    firstSanity.find((c) => c.id === "sanity:field-completeness")?.detail ?? "",
+    /sender|beneficiary/,
+  );
+
+  const secondFields = {
+    iban: "3100666072145300022600",
+    bic: "COMMCNSHSHJ",
+    amount: "[redacted]",
+    currency: "USD",
+    date: "2018-09-28",
+    sender: "[redacted]",
+    beneficiary_name: "SHANGHAI SILK GROUP CO., LTD.",
+  };
+  const secondValidation = runValidationShield("swift_mt103", secondFields);
+  assert.equal(
+    secondValidation.find((c) => c.id === "amount")?.status,
+    "skipped",
+  );
+  assert.equal(
+    secondValidation.some((c) => c.id === "req:sender"),
+    false,
+  );
+  assert.equal(
+    secondValidation.find((c) => c.id === "req:amount")?.status,
+    "skipped",
+  );
+  const secondSanity = runSanityChecks({
+    docType: "swift_mt103",
+    rawText: "x".repeat(1562),
+    pageCount: 1,
+    fields: secondFields,
+  });
+  const secondCompleteness =
+    secondSanity.find((c) => c.id === "sanity:field-completeness")?.detail ?? "";
+  assert.match(secondCompleteness, /redacted: amount/);
+  assert.doesNotMatch(secondCompleteness, /not present:.*beneficiary/);
+  assert.doesNotMatch(secondCompleteness, /sender/);
+  assert.equal(
+    secondSanity.some((c) => c.id.startsWith("sanity:redacted:")),
+    false,
+  );
 });
 
 test("invalid IBAN preserves the original value and never generates a replacement", () => {
@@ -209,7 +306,21 @@ test("runSanityChecks: redacted required fields don't fail completeness and emit
   const completeness = checks.find((c) => c.id === "sanity:field-completeness");
   assert.ok(completeness);
   assert.equal(completeness!.status, "pass");
-  const redactedCheck = checks.find((c) => c.id === "sanity:redacted:customer_name");
-  assert.ok(redactedCheck);
-  assert.equal(redactedCheck!.status, "skipped");
+  assert.match(completeness!.detail ?? "", /redacted: customer_name/);
+  assert.equal(
+    checks.some((c) => c.id === "sanity:redacted:customer_name"),
+    false,
+  );
+});
+
+test("runSanityChecks: sparse OCR text passes when extraction produced characters", () => {
+  const checks = runSanityChecks({
+    docType: "unknown_document",
+    rawText: "x".repeat(1270),
+    pageCount: 43,
+    fields: {},
+  });
+  const yieldCheck = checks.find((c) => c.id === "sanity:ocr-yield");
+  assert.ok(yieldCheck);
+  assert.equal(yieldCheck!.status, "pass");
 });

@@ -149,7 +149,7 @@ public sealed class DocumentProcessingService(
                 result,
             }, cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             job.Status = JobStatus.Canceled;
             job.Error = "Processing was canceled.";

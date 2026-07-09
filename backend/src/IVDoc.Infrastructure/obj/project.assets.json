@@ -165,6 +165,19 @@
           "buildTransitive/net8.0/Microsoft.Extensions.Telemetry.Abstractions.targets": {}
         }
       },
+      "Npgsql/9.0.3": {
+        "type": "package",
+        "compile": {
+          "lib/net8.0/Npgsql.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net8.0/Npgsql.dll": {
+            "related": ".xml"
+          }
+        }
+      },
       "Polly.Core/8.4.2": {
         "type": "package",
         "compile": {
@@ -463,6 +476,23 @@
         "microsoft.extensions.telemetry.abstractions.nuspec"
       ]
     },
+    "Npgsql/9.0.3": {
+      "sha512": "tPvY61CxOAWxNsKLEBg+oR646X4Bc8UmyQ/tJszL/7mEmIXQnnBhVJZrZEEUv0Bstu0mEsHZD5At3EO8zQRAYw==",
+      "type": "package",
+      "path": "npgsql/9.0.3",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "lib/net6.0/Npgsql.dll",
+        "lib/net6.0/Npgsql.xml",
+        "lib/net8.0/Npgsql.dll",
+        "lib/net8.0/Npgsql.xml",
+        "npgsql.9.0.3.nupkg.sha512",
+        "npgsql.nuspec",
+        "postgresql.png"
+      ]
+    },
     "Polly.Core/8.4.2": {
       "sha512": "BpE2I6HBYYA5tF0Vn4eoQOGYTYIK1BlF5EXVgkWGn3mqUUjbXAr13J6fZVbp7Q3epRR8yshacBMlsHMhpOiV3g==",
       "type": "package",
@@ -562,23 +592,29 @@
     "net10.0": [
       "IVDoc.Application >= 1.0.0",
       "IVDoc.Domain >= 1.0.0",
-      "Microsoft.Extensions.Http.Resilience >= 10.7.0"
+      "Microsoft.Extensions.Http.Resilience >= 10.7.0",
+      "Npgsql >= 9.0.3"
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Shashank\\.nuget\\packages\\": {}
+    "C:\\Users\\vikas\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
+      "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
       "projectName": "IVDoc.Infrastructure",
-      "projectPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
-      "packagesPath": "C:\\Users\\Shashank\\.nuget\\packages\\",
-      "outputPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\obj\\",
+      "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj",
+      "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+      "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "C:\\Users\\Shashank\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
@@ -591,11 +627,11 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
-              "projectPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj"
+            "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
+              "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj"
             },
-            "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
-              "projectPath": "C:\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
+            "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
+              "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
             }
           }
         }
@@ -620,6 +656,10 @@
           "Microsoft.Extensions.Http.Resilience": {
             "target": "Package",
             "version": "[10.7.0, )"
+          },
+          "Npgsql": {
+            "target": "Package",
+            "version": "[9.0.3, )"
           }
         },
         "imports": [

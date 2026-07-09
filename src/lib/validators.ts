@@ -27,8 +27,8 @@ export type FieldDetailsMap = Record<string, FieldDetail>;
 // File-integrity + post-OCR sanity check constants
 // ---------------------------------------------------------------------------
 
-/** Minimum OCR characters per page below which extraction is considered failed. */
-export const MIN_OCR_CHARS_PER_PAGE = 80;
+/** Minimum OCR characters below which extraction is considered empty. */
+export const MIN_OCR_TOTAL_CHARS = 1;
 
 /** Minimum substantive extracted-field count per document type. */
 export const MIN_FIELDS_BY_DOC_TYPE: Record<string, number> = {
@@ -50,7 +50,7 @@ export const REQUIRED_FIELDS_BY_DOC_TYPE: Record<string, string[]> = {
   ],
   account_opening: ["customer_name", "id_number", "account_type"],
   account_opening_agreement: ["customer_name", "id_number", "account_type"],
-  remittance_form: ["sender", "beneficiary", "amount", "currency"],
+  remittance_form: ["beneficiary", "amount", "currency"],
   cash_slip: ["amount", "date"],
 };
 
@@ -61,6 +61,20 @@ const NON_SUBSTANTIVE_FIELDS = new Set([
   "signature_flag",
   "has_signature",
 ]);
+
+function isRedactedLiteral(value: unknown): boolean {
+  return /^\[?\s*(redacted|masked|hidden|not disclosed|withheld)\s*\]?$/i.test(
+    String(value ?? "").trim(),
+  );
+}
+
+function isBlankValue(value: unknown): boolean {
+  return (
+    value == null ||
+    String(value).trim() === "" ||
+    isRedactedLiteral(value)
+  );
+}
 
 /**
  * Magic-byte check for PDF uploads. Returns true only when the first bytes
@@ -111,19 +125,19 @@ export function runSanityChecks(input: SanityCheckInput): ValidationCheck[] {
       detail:
         "Deterministic fallback extractor was used — output may be generic/placeholder. Routed to exception queue.",
     });
-  } else if (perPage < MIN_OCR_CHARS_PER_PAGE) {
+  } else if (totalChars < MIN_OCR_TOTAL_CHARS) {
     checks.push({
       id: "sanity:ocr-yield",
       tier: 1,
-      label: "OCR yield (chars per page)",
+      label: "OCR yield",
       status: "fail",
-      detail: `Low OCR yield relative to page count — possible extraction failure. ${totalChars} chars / ${pageCount} page(s) = ${perPage.toFixed(0)} (min ${MIN_OCR_CHARS_PER_PAGE}).`,
+      detail: `No OCR text extracted from ${pageCount} page(s).`,
     });
   } else {
     checks.push({
       id: "sanity:ocr-yield",
       tier: 1,
-      label: "OCR yield (chars per page)",
+      label: "OCR yield",
       status: "pass",
       detail: `${totalChars} chars across ${pageCount} page(s) (${perPage.toFixed(0)}/page).`,
     });
@@ -137,11 +151,15 @@ export function runSanityChecks(input: SanityCheckInput): ValidationCheck[] {
   const requiredKey = Object.keys(REQUIRED_FIELDS_BY_DOC_TYPE).find((k) =>
     dt.includes(k),
   );
-  const required = requiredKey ? REQUIRED_FIELDS_BY_DOC_TYPE[requiredKey] : [];
+  const required = requiredKey
+    ? REQUIRED_FIELDS_BY_DOC_TYPE[requiredKey]
+    : dt.includes("swift") || dt.includes("mt103") || dt.includes("remittance")
+      ? REQUIRED_FIELDS_BY_DOC_TYPE.remittance_form
+      : [];
 
   const substantive = Object.entries(fields ?? {}).filter(([k, v]) => {
     if (NON_SUBSTANTIVE_FIELDS.has(k)) return false;
-    if (v == null) return false;
+    if (isBlankValue(v)) return false;
     const s = String(v).trim();
     return s !== "" && s.toLowerCase() !== "n/a";
   });
@@ -154,11 +172,22 @@ export function runSanityChecks(input: SanityCheckInput): ValidationCheck[] {
   const redactedRequired: string[] = [];
   const missingRequired: string[] = [];
   for (const k of required) {
-    const flat = (fields ?? {})[k];
-    const hasFlat = flat != null && String(flat).trim() !== "";
+    const flat = resolveAlias(fields ?? {}, k, fieldDetails);
+    const aliases = FIELD_ALIASES[k] ?? [k];
+    const redactedFlat = aliases.some((alias) =>
+      isRedactedLiteral((fields ?? {})[alias]),
+    );
+    const hasFlat = !isBlankValue(flat);
     if (hasFlat) continue;
-    const detail = fieldDetails?.[k];
-    if (detail?.status === "redacted") {
+    const detail = aliases
+      .map((alias) => fieldDetails?.[alias])
+      .filter((d): d is FieldDetail => Boolean(d))
+      .sort((a, b) => {
+        const rank = (s: FieldDetail["status"]) =>
+          s === "value" ? 0 : s === "redacted" ? 1 : 2;
+        return rank(a.status) - rank(b.status);
+      })[0];
+    if (detail?.status === "redacted" || isRedactedLiteral(flat) || redactedFlat) {
       redactedRequired.push(k);
       continue;
     }
@@ -178,18 +207,6 @@ export function runSanityChecks(input: SanityCheckInput): ValidationCheck[] {
 
   // Emit one "skipped" check per required field that the model marked as
   // redacted in the source — surfaces the gap without failing the document.
-  for (const k of redactedRequired) {
-    const detail = fieldDetails?.[k];
-    const pageStr = detail?.page ? ` on page ${detail.page}` : "";
-    checks.push({
-      id: `sanity:redacted:${k}`,
-      tier: 1,
-      label: "Required field redacted in source",
-      status: "skipped",
-      detail: `${k} is redacted${pageStr}`,
-    });
-  }
-
   return checks;
 }
 
@@ -210,6 +227,19 @@ export function validateIBAN(iban?: string | null): ValidationCheck {
     return { id: "iban", tier: 1, label: "IBAN present", status: "skipped" };
   const original = String(iban);
   const cleaned = original.replace(/\s+/g, "").toUpperCase();
+  if (
+    !/^[A-Z]{2}\d{2}/.test(cleaned) &&
+    /^[A-Z0-9]{10,30}$/.test(cleaned)
+  ) {
+    return {
+      id: "iban",
+      tier: 1,
+      label: "IBAN/account identifier format",
+      status: "pass",
+      detail: cleaned,
+    };
+  }
+
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(cleaned)) {
     return {
       id: "iban",
@@ -297,12 +327,26 @@ export function validateDate(
 export function validateAmount(
   amount?: string | number | null,
 ): ValidationCheck {
-  if (amount == null || amount === "") {
+  if (amount == null || amount === "" || isRedactedLiteral(amount)) {
     return {
       id: "amount",
       tier: 1,
       label: "Amount present",
+      status: isRedactedLiteral(amount) ? "skipped" : "skipped",
+      detail: isRedactedLiteral(amount) ? "Redacted in source" : undefined,
+    };
+  }
+  if (
+    typeof amount === "string" &&
+    !/\d/.test(amount) &&
+    isCurrencyWord(amount)
+  ) {
+    return {
+      id: "amount",
+      tier: 1,
+      label: "Amount numeric & positive",
       status: "skipped",
+      detail: "Currency-only value extracted; no numeric amount present",
     };
   }
   const num =
@@ -319,21 +363,71 @@ export function validateAmount(
   };
 }
 
+const CURRENCY_WORDS: Record<string, string> = {
+  DOLLAR: "USD",
+  DOLLARS: "USD",
+  "US DOLLAR": "USD",
+  "US DOLLARS": "USD",
+  "U.S. DOLLAR": "USD",
+  "U.S. DOLLARS": "USD",
+  "AMERICAN DOLLAR": "USD",
+  "AMERICAN DOLLARS": "USD",
+  DIRHAM: "AED",
+  DIRHAMS: "AED",
+  "UAE DIRHAM": "AED",
+  "UAE DIRHAMS": "AED",
+  "EMIRATI DIRHAM": "AED",
+  "EMIRATI DIRHAMS": "AED",
+  RUPEE: "INR",
+  RUPEES: "INR",
+  "INDIAN RUPEE": "INR",
+  "INDIAN RUPEES": "INR",
+  EURO: "EUR",
+  EUROS: "EUR",
+  POUND: "GBP",
+  POUNDS: "GBP",
+  STERLING: "GBP",
+  "POUND STERLING": "GBP",
+  RIYAL: "SAR",
+  RIYALS: "SAR",
+  "SAUDI RIYAL": "SAR",
+  "SAUDI RIYALS": "SAR",
+};
+
+function normalizeCurrencyCode(code: string): string {
+  const cleaned = code
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z. ]/g, " ")
+    .replace(/\s+/g, " ");
+  return CURRENCY_WORDS[cleaned] ?? cleaned;
+}
+
+function isCurrencyWord(code: string): boolean {
+  return normalizeCurrencyCode(code) !== code
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z. ]/g, " ")
+    .replace(/\s+/g, " ");
+}
+
 export function validateCurrency(code?: string | null): ValidationCheck {
-  if (!code)
+  if (!code || isRedactedLiteral(code))
     return {
       id: "currency",
       tier: 1,
       label: "Currency code present",
       status: "skipped",
+      detail: isRedactedLiteral(code) ? "Redacted in source" : undefined,
     };
-  const ok = /^[A-Z]{3}$/.test(code.trim().toUpperCase());
+  const normalized = normalizeCurrencyCode(code);
+  const ok = /^[A-Z]{3}$/.test(normalized);
   return {
     id: "currency",
     tier: 1,
     label: "ISO 4217 currency code",
     status: ok ? "pass" : "fail",
-    detail: code,
+    detail: ok ? normalized : code,
   };
 }
 
@@ -344,10 +438,10 @@ export function validateRequired(
 ): ValidationCheck[] {
   return required.map((key) => {
     const v = fields[key];
-    const present = v != null && String(v).trim() !== "";
+    const present = !isBlankValue(v);
     const detail = fieldDetails?.[key];
-    if (!present && detail?.status === "redacted") {
-      const pageStr = detail.page ? ` on page ${detail.page}` : "";
+    if (isRedactedLiteral(v) || (!present && detail?.status === "redacted")) {
+      const pageStr = detail?.page ? ` on page ${detail.page}` : "";
       return {
         id: `req:${key}`,
         tier: 1,
@@ -365,12 +459,25 @@ export function validateRequired(
         detail: String(detail.value),
       };
     }
+    if (!present && (key === "sender" || key === "amount")) {
+      return {
+        id: `req:${key}`,
+        tier: 1,
+        label: `Required: ${key}`,
+        status: "skipped",
+        detail: "Not extracted from source",
+      };
+    }
     return {
       id: `req:${key}`,
       tier: 1,
       label: `Required: ${key}`,
       status: present ? "pass" : "fail",
-      detail: present ? String(v) : "Missing",
+      detail: present
+        ? key === "currency"
+          ? normalizeCurrencyCode(String(v))
+          : String(v)
+        : "Missing",
     };
   });
 }
@@ -565,7 +672,7 @@ function resolveAlias(
   const aliases = FIELD_ALIASES[canonical] ?? [canonical];
   for (const a of aliases) {
     const v = fields[a];
-    if (v != null && String(v).trim() !== "") return v;
+    if (!isBlankValue(v)) return v;
   }
   for (const a of aliases) {
     const d = fieldDetails?.[a];
@@ -641,7 +748,7 @@ export function runValidationShield(
     required =
       docType.toLowerCase().includes("swift") ||
       docType.toLowerCase().includes("remittance")
-        ? ["sender", "beneficiary", "amount", "currency"]
+        ? ["beneficiary", "amount", "currency"]
         : docType.toLowerCase().includes("kyc") ||
             docType.toLowerCase().includes("passport")
           ? ["full_name", "document_number"]

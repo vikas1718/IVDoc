@@ -528,6 +528,22 @@
           "buildTransitive/net8.0/Microsoft.Extensions.Telemetry.Abstractions.targets": {}
         }
       },
+      "Npgsql/9.0.3": {
+        "type": "package",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.2"
+        },
+        "compile": {
+          "lib/net8.0/Npgsql.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net8.0/Npgsql.dll": {
+            "related": ".xml"
+          }
+        }
+      },
       "Polly.Core/8.4.2": {
         "type": "package",
         "compile": {
@@ -621,7 +637,8 @@
         "dependencies": {
           "IVDoc.Application": "1.0.0",
           "IVDoc.Domain": "1.0.0",
-          "Microsoft.Extensions.Http.Resilience": "10.7.0"
+          "Microsoft.Extensions.Http.Resilience": "10.7.0",
+          "Npgsql": "9.0.3"
         },
         "compile": {
           "bin/placeholder/IVDoc.Infrastructure.dll": {}
@@ -1422,6 +1439,23 @@
         "microsoft.extensions.telemetry.abstractions.nuspec"
       ]
     },
+    "Npgsql/9.0.3": {
+      "sha512": "tPvY61CxOAWxNsKLEBg+oR646X4Bc8UmyQ/tJszL/7mEmIXQnnBhVJZrZEEUv0Bstu0mEsHZD5At3EO8zQRAYw==",
+      "type": "package",
+      "path": "npgsql/9.0.3",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "lib/net6.0/Npgsql.dll",
+        "lib/net6.0/Npgsql.xml",
+        "lib/net8.0/Npgsql.dll",
+        "lib/net8.0/Npgsql.xml",
+        "npgsql.9.0.3.nupkg.sha512",
+        "npgsql.nuspec",
+        "postgresql.png"
+      ]
+    },
     "Polly.Core/8.4.2": {
       "sha512": "BpE2I6HBYYA5tF0Vn4eoQOGYTYIK1BlF5EXVgkWGn3mqUUjbXAr13J6fZVbp7Q3epRR8yshacBMlsHMhpOiV3g==",
       "type": "package",
@@ -1559,19 +1593,24 @@
     ]
   },
   "packageFolders": {
-    "/Users/deepak/.nuget/packages/": {}
+    "C:\\Users\\vikas\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/tests/IVDoc.Tests/IVDoc.Tests.csproj",
+      "projectUniqueName": "D:\\innerverse\\iv-docs-feature-backend\\backend\\tests\\IVDoc.Tests\\IVDoc.Tests.csproj",
       "projectName": "IVDoc.Tests",
-      "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/tests/IVDoc.Tests/IVDoc.Tests.csproj",
-      "packagesPath": "/Users/deepak/.nuget/packages/",
-      "outputPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/tests/IVDoc.Tests/obj/",
+      "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\tests\\IVDoc.Tests\\IVDoc.Tests.csproj",
+      "packagesPath": "C:\\Users\\vikas\\.nuget\\packages\\",
+      "outputPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\tests\\IVDoc.Tests\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "/Users/deepak/.nuget/NuGet/NuGet.Config"
+        "C:\\Users\\vikas\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
@@ -1584,14 +1623,14 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj": {
-              "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Application/IVDoc.Application.csproj"
+            "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj": {
+              "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Application\\IVDoc.Application.csproj"
             },
-            "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj": {
-              "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Domain/IVDoc.Domain.csproj"
+            "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj": {
+              "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Domain\\IVDoc.Domain.csproj"
             },
-            "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj": {
-              "projectPath": "/Users/deepak/Desktop/iv-docs-feature-backend/backend/src/IVDoc.Infrastructure/IVDoc.Infrastructure.csproj"
+            "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj": {
+              "projectPath": "D:\\innerverse\\iv-docs-feature-backend\\backend\\src\\IVDoc.Infrastructure\\IVDoc.Infrastructure.csproj"
             }
           }
         }
@@ -1628,7 +1667,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/10.0.300/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.CSharp": "(,4.7.32767]",
           "Microsoft.VisualBasic": "(,10.4.32767]",

@@ -139,6 +139,8 @@ type StreamResult = {
   validation?: ValidationCheck[];
   decision: Decision;
   decisionReason: string;
+  extractionSource?: string;
+  fieldDetails?: FieldDetailsMap;
   pages?: PageMeta[];
 };
 
@@ -341,6 +343,7 @@ function asSnapshot(doc: DocState): ProcessedDocLike {
     rawText: doc.rawText,
     fields: doc.fields,
     fieldConfidence: doc.fieldConfidence,
+    fieldDetails: doc.fieldDetails,
     validation: doc.validation,
     decision: doc.decision,
     decisionReason: doc.decisionReason,
@@ -349,6 +352,10 @@ function asSnapshot(doc: DocState): ProcessedDocLike {
     finishedAt: doc.finishedAt,
     reviewStatus: doc.reviewStatus,
     reviewNote: doc.reviewNote,
+    extractionSource: doc.extractionSource,
+    pageInfo: doc.pageInfo,
+    pages: doc.pages,
+    segments: doc.segments,
   });
 }
 
@@ -895,6 +902,7 @@ function ProcessPage() {
                   validation: evt.result.validation ?? [],
                   decision: evt.result.decision,
                   decisionReason: evt.result.decisionReason,
+                  extractionSource: evt.result.extractionSource,
                   pages,
                   segments,
                   finishedAt: Date.now(),

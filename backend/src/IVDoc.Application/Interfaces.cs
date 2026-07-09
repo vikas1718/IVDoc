@@ -49,6 +49,32 @@ public interface IApiKeyStore
     Task<bool> RevokeAsync(string keyId, string userId, CancellationToken cancellationToken);
 }
 
+public interface IProjectRagStore
+{
+    Task<RagFileRecord> CreateFileAsync(RagFileRecord file, CancellationToken cancellationToken);
+    Task<RagFileRecord> UpsertFileAsync(RagFileRecord file, CancellationToken cancellationToken);
+    Task<RagFileRecord?> GetFileAsync(string projectId, string fileId, string userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RagFileRecord>> ListFilesAsync(string projectId, string userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProjectDocumentSourceRecord>> ListSourceDocumentsAsync(string projectId, string userId, string? accessToken, CancellationToken cancellationToken);
+    Task UpdateFileStatusAsync(string projectId, string fileId, string userId, string status, string? error, CancellationToken cancellationToken);
+    Task ReplaceChunksAsync(string projectId, string fileId, string userId, IReadOnlyList<DocumentChunkRecord> chunks, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DocumentChunkRecord>> SearchChunksAsync(string projectId, string userId, float[] embedding, int limit, CancellationToken cancellationToken);
+    Task<ChatSessionRecord> GetOrCreateChatSessionAsync(string projectId, string userId, string? sessionId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ChatMessageRecord>> GetChatMessagesAsync(string projectId, string userId, string? sessionId, int limit, CancellationToken cancellationToken);
+    Task AddChatMessagesAsync(string projectId, string userId, string sessionId, IReadOnlyList<ChatMessageRecord> messages, CancellationToken cancellationToken);
+}
+
+public interface IEmbeddingService
+{
+    Task<float[]> EmbedAsync(string input, CancellationToken cancellationToken);
+    Task<IReadOnlyList<float[]>> EmbedBatchAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken);
+}
+
+public interface IRagAnswerGenerator
+{
+    Task<string> GenerateAnswerAsync(string question, IReadOnlyList<ChatMessageRecord> history, IReadOnlyList<DocumentChunkRecord> chunks, CancellationToken cancellationToken);
+}
+
 public interface IWebhookDeliveryClient
 {
     Task<HandoffResponse> DeliverAsync(ProjectRecord project, SessionRecord session, CancellationToken cancellationToken);

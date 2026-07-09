@@ -136,6 +136,7 @@ export async function extractWithGemini(
         body: JSON.stringify({
           model: choice.model,
           messages,
+          temperature: 0,
           tools: [tool],
           tool_choice: {
             type: "function",

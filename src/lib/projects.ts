@@ -202,6 +202,18 @@ export async function deleteUserProject(projectId: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function deleteProjectDocument(
+  projectId: string,
+  documentId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("project_documents")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("id", documentId);
+  if (error) throw error;
+}
+
 export async function getUserProject(
   userId: string,
   projectId: string,

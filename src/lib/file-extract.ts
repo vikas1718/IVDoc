@@ -11,6 +11,7 @@ import { preprocessImageBase64 } from "./image-preprocess";
 const PDF_MAX_PAGES = 100;
 // 150 DPI / 72 PDF user-units-per-inch ≈ 2.083 — matches the spec.
 const PDF_RENDER_SCALE = 150 / 72;
+const PDFJS_WASM_URL = `${import.meta.env.BASE_URL}pdfjs/wasm/`;
 
 export type PageInfo = {
   page: number;
@@ -92,7 +93,7 @@ type PdfDocument = {
 
 type PdfJs = {
   GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (options: { data: Uint8Array }) => {
+  getDocument: (options: { data: Uint8Array; wasmUrl?: string }) => {
     promise: Promise<PdfDocument>;
   };
 };
@@ -140,7 +141,7 @@ async function extractPdf(file: File): Promise<ExtractedInput> {
   const arrayBuffer = await file.arrayBuffer();
   const data = new Uint8Array(arrayBuffer);
   const pdfBase64 = await blobToBase64(new Blob([arrayBuffer], { type: "application/pdf" }));
-  const loadingTask = pdfjs.getDocument({ data });
+  const loadingTask = pdfjs.getDocument({ data, wasmUrl: PDFJS_WASM_URL });
   const pdf = await loadingTask.promise;
   const totalPages = pdf.numPages as number;
   const pageCount = Math.min(totalPages, PDF_MAX_PAGES);
@@ -155,6 +156,8 @@ async function extractPdf(file: File): Promise<ExtractedInput> {
     canvas.height = Math.ceil(viewport.height);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D context unavailable");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport, canvas }).promise;
     const blob: Blob = await new Promise((resolve, reject) =>
       canvas.toBlob(
@@ -234,7 +237,7 @@ async function extractPdfText(
     .default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   const data = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjs.getDocument({ data }).promise;
+  const pdf = await pdfjs.getDocument({ data, wasmUrl: PDFJS_WASM_URL }).promise;
   const pageCount = pdf.numPages;
   const pages: string[] = [];
   for (let i = 1; i <= pageCount; i++) {

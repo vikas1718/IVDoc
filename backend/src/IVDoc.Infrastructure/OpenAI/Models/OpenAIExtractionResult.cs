@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using IVDoc.Domain;
 
@@ -18,13 +19,13 @@ public sealed class OpenAIExtractionResult
     public string RawText { get; set; } = "";
 
     [JsonPropertyName("fields")]
-    public Dictionary<string, string> Fields { get; set; } = new();
+    public Dictionary<string, JsonElement> Fields { get; set; } = new();
 
     [JsonPropertyName("field_confidence")]
-    public Dictionary<string, double> FieldConfidence { get; set; } = new();
+    public Dictionary<string, JsonElement> FieldConfidence { get; set; } = new();
 
     [JsonPropertyName("field_details")]
-    public Dictionary<string, FieldDetail> FieldDetails { get; set; } = new();
+    public Dictionary<string, JsonElement> FieldDetails { get; set; } = new();
 
     [JsonPropertyName("pages")]
     public List<PageMeta> Pages { get; set; } = new();

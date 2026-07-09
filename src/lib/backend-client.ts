@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export interface ProcessingInput {
@@ -19,18 +21,56 @@ export interface JobAcceptedResponse {
   resultUrl: string;
 }
 
+export interface ProjectRagSource {
+  fileId: string;
+  fileName: string;
+  mimeType?: string | null;
+  fileSize: number;
+  status: "processing" | "ready" | "failed" | string;
+  chunkCount: number;
+  error?: string | null;
+  createdAt: string;
+}
+
+export interface ProjectChatSource {
+  fileId: string;
+  fileName: string;
+  pageNumber?: number | null;
+  confidenceScore: number;
+}
+
+export interface ProjectChatResponse {
+  sessionId: string;
+  answer: string;
+  sources: ProjectChatSource[];
+  confidenceScore: number;
+  createdAt: string;
+}
+
+export interface ProjectChatMessage {
+  id: string;
+  sessionId: string;
+  role: "user" | "assistant";
+  content: string;
+  sources: ProjectChatSource[];
+  confidenceScore?: number | null;
+  createdAt: string;
+}
+
+async function authHeaders(extra?: HeadersInit): Promise<HeadersInit> {
+  const { data } = await supabase.auth.getSession();
+  return {
+    ...(extra ?? {}),
+    Authorization: `Bearer ${data.session?.access_token ?? "dev"}`,
+  };
+}
+
 export async function createJob(
   input: ProcessingInput,
 ): Promise<JobAcceptedResponse> {
   const res = await fetch(`${API_BASE}/v1/jobs`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-
-      // Temporary for local development.
-      // Later replace with Supabase JWT.
-      Authorization: "Bearer dev",
-    },
+    headers: await authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(input),
   });
 
@@ -43,9 +83,7 @@ export async function createJob(
 
 export async function getJobStatus(jobId: string) {
   const res = await fetch(`${API_BASE}/v1/jobs/${jobId}`, {
-    headers: {
-      Authorization: "Bearer dev",
-    },
+    headers: await authHeaders(),
   });
 
   if (!res.ok) {
@@ -57,9 +95,7 @@ export async function getJobStatus(jobId: string) {
 
 export async function getJobResult(jobId: string) {
   const res = await fetch(`${API_BASE}/v1/jobs/${jobId}/result`, {
-    headers: {
-      Authorization: "Bearer dev",
-    },
+    headers: await authHeaders(),
   });
 
   if (!res.ok) {
@@ -74,9 +110,7 @@ export async function* streamJobEvents(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): AsyncGenerator<any, void, unknown> {
   const res = await fetch(`${API_BASE}/v1/jobs/${jobId}/events`, {
-    headers: {
-      Authorization: "Bearer dev",
-    },
+    headers: await authHeaders(),
   });
 
   if (!res.ok) {
@@ -193,4 +227,52 @@ export async function* streamJobEvents(
   } finally {
     reader.releaseLock();
   }
+}
+
+export async function listProjectRagSources(
+  projectId: string,
+): Promise<ProjectRagSource[]> {
+  const res = await fetch(`${API_BASE}/v1/projects/${projectId}/sources`, {
+    headers: await authHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  return res.json();
+}
+
+export async function sendProjectChatMessage(
+  projectId: string,
+  message: string,
+  sessionId?: string | null,
+): Promise<ProjectChatResponse> {
+  const res = await fetch(`${API_BASE}/v1/projects/${projectId}/chat`, {
+    method: "POST",
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ message, sessionId }),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  return res.json();
+}
+
+export async function getProjectChatHistory(
+  projectId: string,
+  sessionId?: string | null,
+): Promise<ProjectChatMessage[]> {
+  const params = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : "";
+  const res = await fetch(`${API_BASE}/v1/projects/${projectId}/history${params}`, {
+    headers: await authHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
+
+  return res.json();
 }

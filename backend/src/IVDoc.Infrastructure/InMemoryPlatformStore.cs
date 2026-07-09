@@ -8,7 +8,8 @@ public sealed class InMemoryPlatformStore :
     IProcessingJobStore,
     ISessionStore,
     IProjectStore,
-    IApiKeyStore
+    IApiKeyStore,
+    IProjectRagStore
 {
     private readonly ConcurrentDictionary<string, JobRecord> _jobs = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, List<ProcessingEvent>> _events = new(StringComparer.OrdinalIgnoreCase);
@@ -17,6 +18,10 @@ public sealed class InMemoryPlatformStore :
     private readonly ConcurrentDictionary<string, ProjectRecord> _projects = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ApiKeyRecord> _apiKeysById = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, string> _apiKeyIdsByPrefix = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, RagFileRecord> _ragFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, List<DocumentChunkRecord>> _ragChunksByFile = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ChatSessionRecord> _chatSessions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, List<ChatMessageRecord>> _chatMessagesBySession = new(StringComparer.OrdinalIgnoreCase);
 
     public Task<JobRecord> CreateJobAsync(JobRecord job, CancellationToken cancellationToken)
     {
@@ -203,5 +208,205 @@ public sealed class InMemoryPlatformStore :
 
         record.RevokedAt = DateTimeOffset.UtcNow;
         return Task.FromResult(true);
+    }
+
+    public Task<RagFileRecord> CreateFileAsync(RagFileRecord file, CancellationToken cancellationToken)
+    {
+        _ragFiles[file.Id] = file;
+        return Task.FromResult(file);
+    }
+
+    public Task<RagFileRecord> UpsertFileAsync(RagFileRecord file, CancellationToken cancellationToken)
+    {
+        _ragFiles[file.Id] = file;
+        return Task.FromResult(file);
+    }
+
+    public Task<RagFileRecord?> GetFileAsync(string projectId, string fileId, string userId, CancellationToken cancellationToken)
+    {
+        if (!_ragFiles.TryGetValue(fileId, out var file) ||
+            !Owns(file.ProjectId, file.UserId, projectId, userId))
+        {
+            return Task.FromResult<RagFileRecord?>(null);
+        }
+
+        return Task.FromResult<RagFileRecord?>(file);
+    }
+
+    public Task<IReadOnlyList<RagFileRecord>> ListFilesAsync(string projectId, string userId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<RagFileRecord>>(
+            _ragFiles.Values
+                .Where(file => Owns(file.ProjectId, file.UserId, projectId, userId))
+                .OrderByDescending(file => file.CreatedAt)
+                .ToArray());
+
+    public Task<IReadOnlyList<ProjectDocumentSourceRecord>> ListSourceDocumentsAsync(string projectId, string userId, string? accessToken, CancellationToken cancellationToken)
+    {
+        var documents = _jobs.Values
+            .Where(job => job.UserId == userId &&
+                          string.Equals(job.ProjectId, projectId, StringComparison.OrdinalIgnoreCase) &&
+                          job.Result is not null)
+            .Select(job => new ProjectDocumentSourceRecord
+            {
+                Id = job.Result!.Id,
+                ProjectId = projectId,
+                UserId = userId,
+                FileName = job.Result.FileName,
+                MimeType = job.Result.MimeType,
+                FileSize = job.Result.FileSize ?? 0,
+                RawText = job.Result.RawText,
+                Pages = BuildPageText(job.Result),
+                CreatedAt = job.CreatedAt,
+                UpdatedAt = job.UpdatedAt,
+            })
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyList<ProjectDocumentSourceRecord>>(documents);
+    }
+
+    public Task UpdateFileStatusAsync(string projectId, string fileId, string userId, string status, string? error, CancellationToken cancellationToken)
+    {
+        if (_ragFiles.TryGetValue(fileId, out var file) && Owns(file.ProjectId, file.UserId, projectId, userId))
+        {
+            file.Status = status;
+            file.Error = error;
+            file.UpdatedAt = DateTimeOffset.UtcNow;
+            if (_ragChunksByFile.TryGetValue(fileId, out var chunks))
+            {
+                file.ChunkCount = chunks.Count;
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task ReplaceChunksAsync(string projectId, string fileId, string userId, IReadOnlyList<DocumentChunkRecord> chunks, CancellationToken cancellationToken)
+    {
+        if (!_ragFiles.TryGetValue(fileId, out var file) || !Owns(file.ProjectId, file.UserId, projectId, userId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _ragChunksByFile[fileId] = chunks.ToList();
+        file.ChunkCount = chunks.Count;
+        file.UpdatedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<DocumentChunkRecord>> SearchChunksAsync(string projectId, string userId, float[] embedding, int limit, CancellationToken cancellationToken)
+    {
+        var chunks = _ragChunksByFile.Values
+            .SelectMany(chunkList => chunkList)
+            .Where(chunk => Owns(chunk.ProjectId, chunk.UserId, projectId, userId))
+            .Select(chunk => WithConfidence(chunk, CosineSimilarity(embedding, chunk.Embedding)))
+            .Where(chunk => chunk.ConfidenceScore > 0)
+            .OrderByDescending(chunk => chunk.ConfidenceScore)
+            .Take(limit)
+            .ToArray();
+        return Task.FromResult<IReadOnlyList<DocumentChunkRecord>>(chunks);
+    }
+
+    public Task<ChatSessionRecord> GetOrCreateChatSessionAsync(string projectId, string userId, string? sessionId, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionId) &&
+            _chatSessions.TryGetValue(sessionId, out var existing) &&
+            Owns(existing.ProjectId, existing.UserId, projectId, userId))
+        {
+            return Task.FromResult(existing);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var created = new ChatSessionRecord
+        {
+            Id = string.IsNullOrWhiteSpace(sessionId) ? Guid.NewGuid().ToString("N") : sessionId!,
+            ProjectId = projectId,
+            UserId = userId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        _chatSessions[created.Id] = created;
+        _chatMessagesBySession.TryAdd(created.Id, []);
+        return Task.FromResult(created);
+    }
+
+    public Task<IReadOnlyList<ChatMessageRecord>> GetChatMessagesAsync(string projectId, string userId, string? sessionId, int limit, CancellationToken cancellationToken)
+    {
+        var messages = string.IsNullOrWhiteSpace(sessionId)
+            ? _chatMessagesBySession.Values.SelectMany(list => list)
+            : _chatMessagesBySession.TryGetValue(sessionId, out var list) ? list : [];
+
+        return Task.FromResult<IReadOnlyList<ChatMessageRecord>>(
+            messages
+                .Where(message => Owns(message.ProjectId, message.UserId, projectId, userId))
+                .OrderByDescending(message => message.CreatedAt)
+                .Take(limit)
+                .OrderBy(message => message.CreatedAt)
+                .ToArray());
+    }
+
+    public Task AddChatMessagesAsync(string projectId, string userId, string sessionId, IReadOnlyList<ChatMessageRecord> messages, CancellationToken cancellationToken)
+    {
+        var list = _chatMessagesBySession.GetOrAdd(sessionId, _ => []);
+        lock (list)
+        {
+            list.AddRange(messages.Where(message => Owns(message.ProjectId, message.UserId, projectId, userId)));
+        }
+
+        if (_chatSessions.TryGetValue(sessionId, out var session))
+        {
+            session.UpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static bool Owns(string candidateProjectId, string candidateUserId, string projectId, string userId)
+        => string.Equals(candidateProjectId, projectId, StringComparison.OrdinalIgnoreCase) &&
+           string.Equals(candidateUserId, userId, StringComparison.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<PageTextRecord> BuildPageText(ProcessedDocument document)
+    {
+        if (string.IsNullOrWhiteSpace(document.RawText))
+        {
+            return [];
+        }
+
+        return [new PageTextRecord(null, document.RawText)];
+    }
+
+    private static DocumentChunkRecord WithConfidence(DocumentChunkRecord record, double confidence)
+        => new()
+        {
+            Id = record.Id,
+            ProjectId = record.ProjectId,
+            FileId = record.FileId,
+            UserId = record.UserId,
+            FileName = record.FileName,
+            ChunkText = record.ChunkText,
+            Embedding = record.Embedding,
+            PageNumber = record.PageNumber,
+            Metadata = record.Metadata,
+            ConfidenceScore = Math.Clamp(confidence, 0, 1),
+            CreatedAt = record.CreatedAt,
+        };
+
+    private static double CosineSimilarity(float[] left, float[] right)
+    {
+        if (left.Length == 0 || left.Length != right.Length)
+        {
+            return 0;
+        }
+
+        double dot = 0;
+        double leftNorm = 0;
+        double rightNorm = 0;
+        for (var i = 0; i < left.Length; i++)
+        {
+            dot += left[i] * right[i];
+            leftNorm += left[i] * left[i];
+            rightNorm += right[i] * right[i];
+        }
+
+        return leftNorm <= 0 || rightNorm <= 0 ? 0 : dot / (Math.Sqrt(leftNorm) * Math.Sqrt(rightNorm));
     }
 }

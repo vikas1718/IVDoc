@@ -5,7 +5,7 @@ namespace IVDoc.Domain;
 
 public sealed class ValidationShield
 {
-    public const int MinimumOcrCharsPerPage = 80;
+    public const int MinimumOcrTotalChars = 1;
 
     private static readonly Dictionary<string, int> MinimumFieldsByDocType = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -21,7 +21,7 @@ public sealed class ValidationShield
         ["loan_contract"] = ["contract_number", "customer_name", "loan_amount", "number_of_installments", "installment_amount"],
         ["account_opening"] = ["customer_name", "id_number", "account_type"],
         ["account_opening_agreement"] = ["customer_name", "id_number", "account_type"],
-        ["remittance_form"] = ["sender", "beneficiary", "amount", "currency"],
+        ["remittance_form"] = ["beneficiary", "amount", "currency"],
         ["cash_slip"] = ["amount", "date"],
     };
 
@@ -41,6 +41,7 @@ public sealed class ValidationShield
         ["amount"] = ["amount", "amount_figures", "amount_in_figures", "transaction_amount", "remittance_amount", "transfer_amount"],
         ["currency"] = ["currency", "currency_code"],
         ["date"] = ["date", "transaction_date", "issue_date", "value_date", "request_date"],
+        ["customer_name"] = ["customer_name", "applicant_name", "borrower", "borrower_name", "full_name", "name"],
         ["sender"] = ["sender", "sender_name", "applicant_name", "customer_name", "remitter_name"],
         ["beneficiary"] = ["beneficiary", "beneficiary_name", "payee_name"],
     };
@@ -67,28 +68,32 @@ public sealed class ValidationShield
                 ValidationStatus.Fail,
                 "Deterministic fallback extractor was used - output may be generic/placeholder. Routed to exception queue."));
         }
-        else if (perPage < MinimumOcrCharsPerPage)
+        else if (totalChars < MinimumOcrTotalChars)
         {
             checks.Add(new ValidationCheck(
                 "sanity:ocr-yield",
                 1,
-                "OCR yield (chars per page)",
+                "OCR yield",
                 ValidationStatus.Fail,
-                $"Low OCR yield relative to page count - possible extraction failure. {totalChars} chars / {safePageCount} page(s) = {perPage:F0} (min {MinimumOcrCharsPerPage})."));
+                $"No OCR text extracted from {safePageCount} page(s)."));
         }
         else
         {
             checks.Add(new ValidationCheck(
                 "sanity:ocr-yield",
                 1,
-                "OCR yield (chars per page)",
+                "OCR yield",
                 ValidationStatus.Pass,
                 $"{totalChars} chars across {safePageCount} page(s) ({perPage:F0}/page)."));
         }
 
         var normalizedType = docType.ToLowerInvariant();
         var requiredKey = RequiredFieldsByDocType.Keys.FirstOrDefault(k => normalizedType.Contains(k, StringComparison.OrdinalIgnoreCase));
-        var required = requiredKey is null ? [] : RequiredFieldsByDocType[requiredKey];
+        var required = requiredKey is not null
+            ? RequiredFieldsByDocType[requiredKey]
+            : IsSwiftLike(normalizedType)
+                ? RequiredFieldsByDocType["remittance_form"]
+                : [];
         var substantive = fields
             .Where(kvp => !NonSubstantiveFields.Contains(kvp.Key))
             .Where(kvp => !IsBlank(kvp.Value) && !string.Equals(Text(kvp.Value), "n/a", StringComparison.OrdinalIgnoreCase))
@@ -98,20 +103,39 @@ public sealed class ValidationShield
         var missingRequired = new List<string>();
         foreach (var key in required)
         {
-            if (fields.TryGetValue(key, out var flat) && !IsBlank(flat))
+            var aliases = FieldAliases.TryGetValue(key, out var knownAliases) ? knownAliases : [key];
+            var flat = ResolveAlias(fields, key, fieldDetails);
+            if (!IsBlank(flat))
             {
                 continue;
             }
 
-            FieldDetail? detail = null;
-            fieldDetails?.TryGetValue(key, out detail);
-            if (detail?.Status == "redacted")
+            if (aliases.Any(alias => fields.TryGetValue(alias, out var raw) && IsRedactedLiteral(raw)))
             {
                 redactedRequired.Add(key);
                 continue;
             }
 
-            if (detail?.Status == "value" && !string.IsNullOrWhiteSpace(detail.Value))
+            FieldDetail? bestDetail = null;
+            if (fieldDetails is not null)
+            {
+                foreach (var alias in aliases)
+                {
+                    if (fieldDetails.TryGetValue(alias, out var candidate) &&
+                        (bestDetail is null || Rank(candidate.Status) < Rank(bestDetail.Status)))
+                    {
+                        bestDetail = candidate;
+                    }
+                }
+            }
+
+            if (bestDetail?.Status == "redacted")
+            {
+                redactedRequired.Add(key);
+                continue;
+            }
+
+            if (bestDetail?.Status == "value" && !string.IsNullOrWhiteSpace(bestDetail.Value))
             {
                 continue;
             }
@@ -131,19 +155,6 @@ public sealed class ValidationShield
         }
 
         checks.Add(new ValidationCheck("sanity:field-completeness", 1, "Field completeness", ValidationStatus.Pass, detailText + "."));
-
-        foreach (var key in redactedRequired)
-        {
-            FieldDetail? detail = null;
-            fieldDetails?.TryGetValue(key, out detail);
-            var pageStr = detail?.Page is { } page ? $" on page {page}" : "";
-            checks.Add(new ValidationCheck(
-                $"sanity:redacted:{key}",
-                1,
-                "Required field redacted in source",
-                ValidationStatus.Skipped,
-                $"{key} is redacted{pageStr}"));
-        }
 
         return checks;
     }
@@ -204,12 +215,12 @@ public sealed class ValidationShield
             checks.Add(ValidateBic(Text(bic)));
         }
 
-        if (resolvedFields.TryGetValue("amount", out var amount) && !IsBlank(amount))
+        if (resolvedFields.TryGetValue("amount", out var amount) && (!IsBlank(amount) || IsRedactedLiteral(amount)))
         {
             checks.Add(ValidateAmount(amount));
         }
 
-        if (resolvedFields.TryGetValue("currency", out var currency) && !IsBlank(currency))
+        if (resolvedFields.TryGetValue("currency", out var currency) && (!IsBlank(currency) || IsRedactedLiteral(currency)))
         {
             checks.Add(ValidateCurrency(Text(currency)));
         }
@@ -270,6 +281,12 @@ public sealed class ValidationShield
 
         var original = iban;
         var cleaned = Regex.Replace(original, @"\s+", "").ToUpperInvariant();
+        if (!Regex.IsMatch(cleaned, @"^[A-Z]{2}\d{2}", RegexOptions.CultureInvariant) &&
+            Regex.IsMatch(cleaned, @"^[A-Z0-9]{10,30}$", RegexOptions.CultureInvariant))
+        {
+            return new ValidationCheck("iban", 1, "IBAN/account identifier format", ValidationStatus.Pass, cleaned);
+        }
+
         if (!Regex.IsMatch(cleaned, @"^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$", RegexOptions.CultureInvariant))
         {
             return new ValidationCheck("iban", 1, "IBAN format", ValidationStatus.Fail, $"IBAN format invalid - extracted value: {original}");
@@ -311,9 +328,19 @@ public sealed class ValidationShield
 
     public static ValidationCheck ValidateAmount(object? amount)
     {
+        if (IsRedactedLiteral(amount))
+        {
+            return new ValidationCheck("amount", 1, "Amount present", ValidationStatus.Skipped, "Redacted in source");
+        }
+
         if (IsBlank(amount))
         {
             return new ValidationCheck("amount", 1, "Amount present", ValidationStatus.Skipped);
+        }
+
+        if (amount is string raw && !Regex.IsMatch(raw, @"\d", RegexOptions.CultureInvariant) && IsCurrencyWord(raw))
+        {
+            return new ValidationCheck("amount", 1, "Amount numeric & positive", ValidationStatus.Skipped, "Currency-only value extracted; no numeric amount present");
         }
 
         var ok = TryMoney(amount, out var parsed) && parsed > 0;
@@ -322,13 +349,19 @@ public sealed class ValidationShield
 
     public static ValidationCheck ValidateCurrency(string? code)
     {
+        if (IsRedactedLiteral(code))
+        {
+            return new ValidationCheck("currency", 1, "Currency code present", ValidationStatus.Skipped, "Redacted in source");
+        }
+
         if (string.IsNullOrWhiteSpace(code))
         {
             return new ValidationCheck("currency", 1, "Currency code present", ValidationStatus.Skipped);
         }
 
-        var ok = Regex.IsMatch(code.Trim().ToUpperInvariant(), @"^[A-Z]{3}$", RegexOptions.CultureInvariant);
-        return new ValidationCheck("currency", 1, "ISO 4217 currency code", ok ? ValidationStatus.Pass : ValidationStatus.Fail, code);
+        var normalized = NormalizeCurrencyCode(code);
+        var ok = Regex.IsMatch(normalized, @"^[A-Z]{3}$", RegexOptions.CultureInvariant);
+        return new ValidationCheck("currency", 1, "ISO 4217 currency code", ok ? ValidationStatus.Pass : ValidationStatus.Fail, ok ? normalized : code);
     }
 
     public static IReadOnlyList<ValidationCheck> ValidateRequired(
@@ -343,9 +376,9 @@ public sealed class ValidationShield
             FieldDetail? detail = null;
             fieldDetails?.TryGetValue(key, out detail);
 
-            if (!present && detail?.Status == "redacted")
+            if (IsRedactedLiteral(value) || (!present && detail?.Status == "redacted"))
             {
-                var pageStr = detail.Page is { } page ? $" on page {page}" : "";
+                var pageStr = detail?.Page is { } page ? $" on page {page}" : "";
                 return new ValidationCheck($"req:{key}", 1, $"Required: {key}", ValidationStatus.Skipped, $"Redacted in source{pageStr}");
             }
 
@@ -354,12 +387,17 @@ public sealed class ValidationShield
                 return new ValidationCheck($"req:{key}", 1, $"Required: {key}", ValidationStatus.Pass, detail.Value);
             }
 
+            if (!present && (string.Equals(key, "sender", StringComparison.OrdinalIgnoreCase) || string.Equals(key, "amount", StringComparison.OrdinalIgnoreCase)))
+            {
+                return new ValidationCheck($"req:{key}", 1, $"Required: {key}", ValidationStatus.Skipped, "Not extracted from source");
+            }
+
             return new ValidationCheck(
                 $"req:{key}",
                 1,
                 $"Required: {key}",
                 present ? ValidationStatus.Pass : ValidationStatus.Fail,
-                present ? Text(value) : "Missing");
+                present ? string.Equals(key, "currency", StringComparison.OrdinalIgnoreCase) ? NormalizeCurrencyCode(Text(value)) : Text(value) : "Missing");
         }).ToList();
     }
 
@@ -466,9 +504,15 @@ public sealed class ValidationShield
         }
 
         var type = docType.ToLowerInvariant();
+        var requiredKey = RequiredFieldsByDocType.Keys.FirstOrDefault(key => type.Contains(key, StringComparison.OrdinalIgnoreCase));
+        if (requiredKey is not null)
+        {
+            return RequiredFieldsByDocType[requiredKey];
+        }
+
         if (IsSwiftLike(type))
         {
-            return ["sender", "beneficiary", "amount", "currency"];
+            return ["beneficiary", "amount", "currency"];
         }
 
         if (type.Contains("kyc") || type.Contains("passport"))
@@ -486,7 +530,8 @@ public sealed class ValidationShield
 
     private static object? ResolveAlias(IReadOnlyDictionary<string, object?> fields, string canonical, IReadOnlyDictionary<string, FieldDetail>? fieldDetails)
     {
-        foreach (var alias in FieldAliases[canonical])
+        var aliases = FieldAliases.TryGetValue(canonical, out var knownAliases) ? knownAliases : [canonical];
+        foreach (var alias in aliases)
         {
             if (fields.TryGetValue(alias, out var value) && !IsBlank(value))
             {
@@ -496,7 +541,7 @@ public sealed class ValidationShield
 
         if (fieldDetails is not null)
         {
-            foreach (var alias in FieldAliases[canonical])
+            foreach (var alias in aliases)
             {
                 if (fieldDetails.TryGetValue(alias, out var detail) && detail.Status == "value" && !string.IsNullOrWhiteSpace(detail.Value))
                 {
@@ -599,8 +644,36 @@ public sealed class ValidationShield
         return double.TryParse(cleaned, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed);
     }
 
+    private static bool IsCurrencyWord(string value)
+        => NormalizeCurrencyCode(value) != NormalizeCurrencyText(value);
+
+    private static string NormalizeCurrencyCode(string value)
+    {
+        var cleaned = NormalizeCurrencyText(value);
+        return cleaned switch
+        {
+            "DOLLAR" or "DOLLARS" or "US DOLLAR" or "US DOLLARS" or "U.S. DOLLAR" or "U.S. DOLLARS" or "AMERICAN DOLLAR" or "AMERICAN DOLLARS" => "USD",
+            "DIRHAM" or "DIRHAMS" or "UAE DIRHAM" or "UAE DIRHAMS" or "EMIRATI DIRHAM" or "EMIRATI DIRHAMS" => "AED",
+            "RUPEE" or "RUPEES" or "INDIAN RUPEE" or "INDIAN RUPEES" => "INR",
+            "EURO" or "EUROS" => "EUR",
+            "POUND" or "POUNDS" or "STERLING" or "POUND STERLING" => "GBP",
+            "RIYAL" or "RIYALS" or "SAUDI RIYAL" or "SAUDI RIYALS" => "SAR",
+            _ => cleaned,
+        };
+    }
+
+    private static string NormalizeCurrencyText(string value)
+        => Regex.Replace(
+            Regex.Replace(value.Trim().ToUpperInvariant(), @"[^A-Z. ]", " ", RegexOptions.CultureInvariant),
+            @"\s+",
+            " ",
+            RegexOptions.CultureInvariant);
+
+    private static bool IsRedactedLiteral(object? value)
+        => Regex.IsMatch(Text(value).Trim(), @"^\[?\s*(redacted|masked|hidden|not disclosed|withheld)\s*\]?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private static bool IsBlank(object? value)
-        => value is null || string.IsNullOrWhiteSpace(Text(value));
+        => value is null || string.IsNullOrWhiteSpace(Text(value)) || IsRedactedLiteral(value);
 
     private static string Text(object? value)
         => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";

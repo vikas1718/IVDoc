@@ -104,6 +104,15 @@ function ctxOf(c: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
+function drawOnWhiteCanvas(img: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const canvas = makeCanvas(width, height);
+  const ctx = ctxOf(canvas);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+  return canvas;
+}
+
 // Estimate skew by projecting horizontal-edge intensity at multiple angles
 // and picking the angle whose projection has the highest variance — the
 // classic Hough-line approximation. Sub-sampled for speed.
@@ -187,8 +196,13 @@ function applyEnhancements(c: HTMLCanvasElement): void {
   let lo = 255;
   let hi = 0;
   for (let i = 0; i < d.length; i += 4) {
-    const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    const alpha = d[i + 3] / 255;
+    const r = d[i] * alpha + 255 * (1 - alpha);
+    const g0 = d[i + 1] * alpha + 255 * (1 - alpha);
+    const b = d[i + 2] * alpha + 255 * (1 - alpha);
+    const g = (r * 299 + g0 * 587 + b * 114) / 1000;
     d[i] = d[i + 1] = d[i + 2] = g;
+    d[i + 3] = 255;
     if (g < lo) lo = g;
     if (g > hi) hi = g;
   }
@@ -264,8 +278,7 @@ export async function preprocessImageBase64(
   mimeType: string,
 ): Promise<PreprocessResult> {
   const img = await loadImage(`data:${mimeType};base64,${base64}`);
-  let canvas = makeCanvas(img.naturalWidth, img.naturalHeight);
-  ctxOf(canvas).drawImage(img, 0, 0);
+  let canvas = drawOnWhiteCanvas(img, img.naturalWidth, img.naturalHeight);
 
   // 0. Gross orientation correction via Tesseract OSD (90/180/270).
   //    Runs before deskew so the projection-variance estimator sees

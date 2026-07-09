@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2, Trash2 } from "lucide-react";
 import type { ProjectDocument } from "@/lib/projects";
 import { ProjectDocumentDetail } from "./ProjectDocumentDetail";
 
 interface Props {
   docs: ProjectDocument[];
+  onDelete?: (doc: ProjectDocument) => Promise<void> | void;
 }
 
 
@@ -21,8 +22,22 @@ function decisionBadge(decision?: string, error?: string) {
   return { label: "Pending", className: "bg-muted text-muted-foreground" };
 }
 
-export function ProjectDocumentsTable({ docs }: Props) {
+export function ProjectDocumentsTable({ docs, onDelete }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const deleteDoc = async (doc: ProjectDocument) => {
+    if (!onDelete || deletingId) return;
+    const ok = window.confirm(`Delete "${doc.fileName}" from this project?`);
+    if (!ok) return;
+    setDeletingId(doc.id);
+    try {
+      await onDelete(doc);
+      if (openId === doc.id) setOpenId(null);
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   if (docs.length === 0) {
     return (
@@ -46,6 +61,7 @@ export function ProjectDocumentsTable({ docs }: Props) {
             <th className="text-left p-2 font-medium">Decision</th>
             <th className="text-left p-2 font-medium">Confidence</th>
             <th className="text-left p-2 font-medium">Updated</th>
+            <th className="text-right p-2 font-medium w-10"></th>
           </tr>
         </thead>
         <tbody>
@@ -86,10 +102,29 @@ export function ProjectDocumentsTable({ docs }: Props) {
                   <td className="p-2 text-xs text-muted-foreground">
                     {new Date(d.updatedAt).toLocaleString()}
                   </td>
+                  <td className="p-2 text-right">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void deleteDoc(d);
+                      }}
+                      disabled={!onDelete || deletingId === d.id}
+                      aria-label={`Delete ${d.fileName}`}
+                      title="Delete file"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                    >
+                      {deletingId === d.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </td>
                 </tr>
                 {expanded && (
                   <tr key={`${d.id}-detail`} className="border-t hairline bg-background">
-                    <td colSpan={6} className="p-4">
+                    <td colSpan={7} className="p-4">
                       <ProjectDocumentDetail doc={d} />
                     </td>
                   </tr>
@@ -102,4 +137,3 @@ export function ProjectDocumentsTable({ docs }: Props) {
     </div>
   );
 }
-

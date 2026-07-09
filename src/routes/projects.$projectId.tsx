@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/lib/auth";
 import {
+  deleteProjectDocument,
   getUserProject,
   listProjectDocuments,
   summarizeRollup,
@@ -13,6 +14,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import { ProjectDocumentsTable } from "@/components/projects/ProjectDocumentsTable";
 import { ProjectCompareMatrix } from "@/components/projects/ProjectCompareMatrix";
+import { ProjectRagChat } from "@/components/projects/ProjectRagChat";
 
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/projects/$projectId")({
   component: ProjectDetailPage,
 });
 
-type Tab = "documents" | "compare";
+type Tab = "documents" | "compare" | "chat";
 
 function ProjectDetailPage() {
   const { projectId } = Route.useParams();
@@ -111,6 +113,18 @@ function ProjectDetailPage() {
     navigate({ to: "/process", search: { projectId } as never });
   };
 
+  const deleteDocument = async (doc: ProjectDocument) => {
+    setError(null);
+    try {
+      await deleteProjectDocument(projectId, doc.id);
+      setDocs((current) => current.filter((item) => item.id !== doc.id));
+      void refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete document");
+      throw err;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <AppHeader />
@@ -174,7 +188,7 @@ function ProjectDetailPage() {
             </div>
 
             <div className="flex gap-1 border-b hairline">
-              {(["documents", "compare"] as Tab[]).map((t) => (
+              {(["documents", "compare", "chat"] as Tab[]).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -185,15 +199,17 @@ function ProjectDetailPage() {
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {t === "documents" ? "Documents" : "Compare"}
+                  {t === "documents" ? "Documents" : t === "compare" ? "Compare" : "Chat"}
                 </button>
               ))}
             </div>
 
             {tab === "documents" ? (
-              <ProjectDocumentsTable docs={docs} />
-            ) : (
+              <ProjectDocumentsTable docs={docs} onDelete={deleteDocument} />
+            ) : tab === "compare" ? (
               <ProjectCompareMatrix docs={docs} />
+            ) : (
+              <ProjectRagChat projectId={projectId} docs={docs} />
             )}
           </>
         ) : null}

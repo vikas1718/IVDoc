@@ -133,4 +133,43 @@ public sealed record AuthenticatedCaller(
     string UserId,
     string? ProjectId,
     string AuthType,
-    IReadOnlySet<string> Scopes);
+    IReadOnlySet<string> Scopes,
+    string? AccessToken = null);
+
+public sealed record ProjectSourceResponse(
+    string FileId,
+    string FileName,
+    string? MimeType,
+    long FileSize,
+    string Status,
+    int ChunkCount,
+    string? Error,
+    DateTimeOffset CreatedAt);
+
+public sealed record ProjectChatRequest
+{
+    public string Message { get; init; } = "";
+    public string? SessionId { get; init; }
+}
+
+public sealed record ProjectChatSource(
+    string FileId,
+    string FileName,
+    int? PageNumber,
+    double ConfidenceScore);
+
+public sealed record ProjectChatResponse(
+    string SessionId,
+    string Answer,
+    IReadOnlyList<ProjectChatSource> Sources,
+    double ConfidenceScore,
+    DateTimeOffset CreatedAt);
+
+public sealed record ProjectChatMessageResponse(
+    string Id,
+    string SessionId,
+    string Role,
+    string Content,
+    IReadOnlyList<ProjectChatSource> Sources,
+    double? ConfidenceScore,
+    DateTimeOffset CreatedAt);

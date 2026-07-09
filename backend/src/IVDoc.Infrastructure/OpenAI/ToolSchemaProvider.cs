@@ -43,14 +43,26 @@ public static class ToolSchemaProvider
                         ["fields"] = new JsonObject
                         {
                             ["type"] = "object",
-                            ["description"] = "Flat map of extracted field name to string value, for every field found.",
-                            ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                            ["description"] = "Flat snake_case map of extracted field name to value, for every visible field found. Values may be string, number, boolean, or null.",
+                            ["additionalProperties"] = new JsonObject
+                            {
+                                ["anyOf"] = new JsonArray(
+                                    new JsonObject { ["type"] = "string" },
+                                    new JsonObject { ["type"] = "number" },
+                                    new JsonObject { ["type"] = "boolean" },
+                                    new JsonObject { ["type"] = "null" })
+                            },
                         },
                         ["field_confidence"] = new JsonObject
                         {
                             ["type"] = "object",
-                            ["description"] = "Flat map of field name to confidence (0.0-1.0), matching keys in fields.",
-                            ["additionalProperties"] = new JsonObject { ["type"] = "number" },
+                            ["description"] = "Flat map of field name to confidence (0.0-1.0), matching keys in fields. Numeric strings are accepted.",
+                            ["additionalProperties"] = new JsonObject
+                            {
+                                ["anyOf"] = new JsonArray(
+                                    new JsonObject { ["type"] = "number" },
+                                    new JsonObject { ["type"] = "string" })
+                            },
                         },
                         ["field_details"] = new JsonObject
                         {

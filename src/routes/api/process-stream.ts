@@ -1137,8 +1137,8 @@ function syncFieldsFromDetails(
 
 // Minimum raw_text chars per page below which we consider the vision
 // extraction "sparse" and supplement it with a direct OCR.space pass.
-// The downstream sanity gate requires 80 chars/page; we aim higher here
-// so the supplement provides meaningful headroom for field extraction.
+// The downstream sanity gate only fails empty OCR, but sparse batches still
+// benefit from a backup OCR pass to recover more field context.
 const SUPPLEMENT_YIELD_THRESHOLD = 80;
 
 // Run OCR.space across every image in a batch (best-effort, parallel) and
